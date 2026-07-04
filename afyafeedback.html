@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AfyaFeedback Kenya • Hospital Feedback System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #0ea47a;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .heading {
+            font-family: 'Poppins', system_ui, sans-serif;
+        }
+
+        .category-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .category-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        
+        .category-card.selected {
+            border-color: #0ea47a;
+            background-color: #f0fdf4;
+            box-shadow: 0 0 0 3px rgba(14, 164, 122, 0.2);
+        }
+
+        .urgency-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .urgency-btn.active {
+            transform: scale(1.02);
+            box-shadow: 0 0 0 3px currentColor;
+        }
+
+        .complaint-table tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+
+        .modal {
+            animation: modalPop 0.2s ease forwards;
+        }
+
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+
+        .nav-tab {
+            position: relative;
+        }
+        
+        .nav-tab.active:after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: #0ea47a;
+        }
+
+        .big-button {
+            font-size: 1.1rem;
+            padding: 1rem 2rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-x-3">
+                    <div class="w-11 h-11 bg-emerald-600 rounded-2xl flex items-center justify-center">
+                        <i class="fa-solid fa-hospital text-white text-3xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-2xl tracking-tight text-slate-900">AfyaFeedback</h1>
+                        <p class="text-[10px] text-emerald-600 -mt-1 font-medium">KENYA</p>
+                    </div>
+                </div>
+
+                <!-- Language Toggle -->
+                <div class="flex items-center bg-slate-100 rounded-2xl p-1">
+                    <button onclick="switchLanguage('en')" id="lang-en"
+                            class="px-4 py-1.5 text-sm font-medium rounded-xl transition-all flex items-center gap-x-2 active-lang">
+                        <span>EN</span>
+                    </button>
+                    <button onclick="switchLanguage('sw')" id="lang-sw"
+                            class="px-4 py-1.5 text-sm font-medium rounded-xl transition-all flex items-center gap-x-2">
+                        <span>SW</span>
+                    </button>
+                </div>
+
+                <!-- User Switch -->
+                <div class="flex items-center gap-x-2">
+                    <button onclick="showPatientSection()" 
+                            class="nav-tab active px-5 py-2 text-sm font-medium rounded-2xl flex items-center gap-x-2 text-emerald-700 bg-emerald-50"
+                            id="tab-patient">
+                        <i class="fa-solid fa-user fa-fw"></i>
+                        <span class="hidden sm:inline" id="tab-patient-text">Patient</span>
+                    </button>
+                    <button onclick="showAdminLogin()" 
+                            class="nav-tab px-5 py-2 text-sm font-medium rounded-2xl flex items-center gap-x-2 hover:bg-slate-100"
+                            id="tab-admin">
+                        <i class="fa-solid fa-shield-halved fa-fw"></i>
+                        <span class="hidden sm:inline" id="tab-admin-text">Admin</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== PATIENT SECTION ==================== -->
+    <div id="patient-section" class="section active max-w-3xl mx-auto px-4 pt-8 pb-16">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-slate-900" id="patient-title">Your Voice Matters</h2>
+            <p class="text-slate-600 mt-2 text-lg" id="patient-subtitle">Help us improve care at our hospital</p>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="flex justify-center mb-8">
+            <div class="flex items-center gap-x-2 bg-white rounded-3xl shadow-sm p-1 border">
+                <div class="flex items-center gap-x-2 px-4 py-2 rounded-3xl bg-emerald-600 text-white">
+                    <span class="font-semibold">1</span>
+                    <span class="font-medium text-sm" id="step1-text">Choose Category</span>
+                </div>
+                <div class="w-8 h-px bg-slate-200"></div>
+                <div class="px-4 py-2 text-slate-500 text-sm font-medium" id="step2-text">Add Details</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Category Selection -->
+        <div id="step-1">
+            <h3 class="font-semibold text-xl mb-4 text-center text-slate-700" id="choose-category-text">What would you like to tell us about?</h3>
+            
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="category-grid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Step 2: Details -->
+        <div id="step-2" class="hidden mt-8">
+            <div class="bg-white rounded-3xl shadow-sm border p-6">
+                <!-- Selected Category Display -->
+                <div class="flex items-center gap-x-3 mb-6 p-3 bg-emerald-50 rounded-2xl">
+                    <div id="selected-category-icon" class="text-3xl"></div>
+                    <div>
+                        <div class="font-semibold text-lg" id="selected-category-label"></div>
+                        <div class="text-emerald-600 text-sm" id="selected-category-desc"></div>
+                    </div>
+                </div>
+
+                <!-- Urgency -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-3" id="urgency-label">How urgent is this?</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="selectUrgency('Low')" id="urgency-low"
+                                class="urgency-btn flex flex-col items-center justify-center p-4 border-2 border-emerald-200 rounded-2xl hover:border-emerald-300">
+                            <i class="fa-solid fa-check-circle text-emerald-500 text-2xl mb-1"></i>
+                            <span class="font-medium text-sm" id="urgency-low-text">Low</span>
+                        </button>
+                        <button onclick="selectUrgency('Medium')" id="urgency-medium"
+                                class="urgency-btn flex flex-col items-center justify-center p-4 border-2 border-amber-200 rounded-2xl hover:border-amber-300">
+                            <i class="fa-solid fa-exclamation-circle text-amber-500 text-2xl mb-1"></i>
+                            <span class="font-medium text-sm" id="urgency-medium-text">Medium</span>
+                        </button>
+                        <button onclick="selectUrgency('High')" id="urgency-high"
+                                class="urgency-btn flex flex-col items-center justify-center p-4 border-2 border-red-200 rounded-2xl hover:border-red-300">
+                            <i class="fa-solid fa-exclamation-triangle text-red-500 text-2xl mb-1"></i>
+                            <span class="font-medium text-sm" id="urgency-high-text">High / Urgent</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Description + Voice -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-sm font-semibold text-slate-700" id="description-label">
+                            Tell us more (optional)
+                        </label>
+                        <button onclick="startVoiceInput()" 
+                                class="flex items-center gap-x-2 text-emerald-600 hover:text-emerald-700 text-sm font-medium px-3 py-1.5 rounded-xl hover:bg-emerald-50 transition-colors">
+                            <i class="fa-solid fa-microphone"></i>
+                            <span id="voice-btn-text">Record Voice</span>
+                        </button>
+                    </div>
+                    <textarea id="description" rows="4" 
+                              class="w-full border border-slate-300 rounded-2xl p-4 text-base focus:outline-none focus:border-emerald-500 resize-y"
+                              placeholder="Example: I waited for 4 hours in the outpatient clinic..."></textarea>
+                    <p class="text-xs text-slate-500 mt-1.5" id="voice-hint">Tap the microphone to speak. Works best in a quiet place.</p>
+                </div>
+
+                <!-- Anonymous -->
+                <div class="flex items-center gap-x-3 bg-slate-50 p-4 rounded-2xl mb-6">
+                    <input type="checkbox" id="anonymous" checked class="w-5 h-5 accent-emerald-600">
+                    <label for="anonymous" class="flex-1 cursor-pointer">
+                        <span class="font-medium text-slate-700" id="anonymous-text">Submit anonymously</span>
+                        <span class="block text-xs text-slate-500" id="anonymous-desc">Your identity will not be shared</span>
+                    </label>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-x-3">
+                    <button onclick="goBackToStep1()" 
+                            class="flex-1 py-4 border border-slate-300 text-slate-700 font-semibold rounded-2xl hover:bg-slate-50 transition-colors">
+                        <i class="fa-solid fa-arrow-left mr-2"></i> <span id="back-text">Back</span>
+                    </button>
+                    <button onclick="submitComplaint()" 
+                            class="flex-1 big-button bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-2xl transition-all active:scale-[0.985]">
+                        <span id="submit-text">Submit Feedback</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN SECTION ==================== -->
+    <div id="admin-section" class="section max-w-7xl mx-auto px-4 pt-6 pb-16">
+        <!-- Admin Login -->
+        <div id="admin-login" class="max-w-md mx-auto bg-white rounded-3xl shadow border p-8 text-center">
+            <div class="mx-auto w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center mb-4">
+                <i class="fa-solid fa-lock text-emerald-600 text-3xl"></i>
+            </div>
+            <h3 class="text-2xl font-bold mb-2">Admin Dashboard</h3>
+            <p class="text-slate-600 mb-6">Enter PIN to access complaints</p>
+            
+            <input type="password" id="admin-pin" value="1234" 
+                   class="w-full border border-slate-300 rounded-2xl px-5 py-3.5 text-center text-xl tracking-[4px] mb-4 focus:outline-none focus:border-emerald-500">
+            
+            <button onclick="loginAdmin()" 
+                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-2xl transition-colors">
+                Access Dashboard
+            </button>
+            <p class="text-xs text-slate-400 mt-4">Demo PIN: 1234</p>
+        </div>
+
+        <!-- Admin Dashboard Content -->
+        <div id="admin-dashboard" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-900">Admin Dashboard</h2>
+                    <p class="text-slate-600">Real-time patient feedback • <span id="total-complaints">0</span> total</p>
+                </div>
+                <button onclick="logoutAdmin()" 
+                        class="px-5 py-2.5 text-sm font-medium border border-slate-300 rounded-2xl hover:bg-slate-50 flex items-center gap-x-2">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white rounded-3xl p-5 border">
+                    <div class="text-emerald-600 text-sm font-medium">Total</div>
+                    <div class="text-4xl font-bold text-slate-900 mt-1" id="stat-total">0</div>
+                </div>
+                <div class="bg-white rounded-3xl p-5 border">
+                    <div class="text-amber-600 text-sm font-medium">Pending</div>
+                    <div class="text-4xl font-bold text-slate-900 mt-1" id="stat-pending">0</div>
+                </div>
+                <div class="bg-white rounded-3xl p-5 border">
+                    <div class="text-blue-600 text-sm font-medium">In Progress</div>
+                    <div class="text-4xl font-bold text-slate-900 mt-1" id="stat-progress">0</div>
+                </div>
+                <div class="bg-white rounded-3xl p-5 border">
+                    <div class="text-emerald-600 text-sm font-medium">Resolved</div>
+                    <div class="text-4xl font-bold text-slate-900 mt-1" id="stat-resolved">0</div>
+                </div>
+            </div>
+
+            <!-- Analytics -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- Category Distribution -->
+                <div class="bg-white rounded-3xl border p-6">
+                    <h4 class="font-semibold mb-4 flex items-center gap-x-2">
+                        <i class="fa-solid fa-chart-pie text-emerald-600"></i>
+                        <span>Most Common Issues</span>
+                    </h4>
+                    <div class="h-72">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Trends -->
+                <div class="bg-white rounded-3xl border p-6">
+                    <h4 class="font-semibold mb-4 flex items-center gap-x-2">
+                        <i class="fa-solid fa-chart-line text-emerald-600"></i>
+                        <span>Complaint Trends (Last 7 Days)</span>
+                    </h4>
+                    <div class="h-72">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="bg-white rounded-3xl border p-5 mb-4">
+                <div class="flex flex-wrap gap-3 items-end">
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="text-xs font-medium text-slate-500 block mb-1">Search</label>
+                        <input type="text" id="search-input" placeholder="Search description or ID..."
+                               oninput="filterTable()" 
+                               class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs font-medium text-slate-500 block mb-1">Category</label>
+                        <select id="filter-category" onchange="filterTable()" class="border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs font-medium text-slate-500 block mb-1">Status</label>
+                        <select id="filter-status" onchange="filterTable()" class="border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                            <option value="">All Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+                    </div>
+                    
+                    <button onclick="clearFilters()" 
+                            class="px-5 py-2.5 text-sm border border-slate-300 rounded-2xl hover:bg-slate-50 transition-colors">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Complaints Table -->
+            <div class="bg-white rounded-3xl border overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500">ID</th>
+                                <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500">Date</th>
+                                <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500">Category</th>
+                                <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500">Description</th>
+                                <th class="text-center px-6 py-4 text-xs font-semibold text-slate-500">Priority</th>
+                                <th class="text-center px-6 py-4 text-xs font-semibold text-slate-500">Status</th>
+                                <th class="text-center px-6 py-4 text-xs font-semibold text-slate-500 w-24">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="complaints-tbody" class="text-sm divide-y">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[100]">
+        <div class="bg-white rounded-3xl max-w-md w-full mx-4 p-8 text-center modal">
+            <div class="mx-auto w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+                <i class="fa-solid fa-check text-emerald-600 text-5xl"></i>
+            </div>
+            <h3 class="text-2xl font-bold mb-2" id="success-title">Thank you!</h3>
+            <p class="text-slate-600 mb-6" id="success-message">Your feedback has been received.</p>
+            
+            <div class="bg-slate-50 rounded-2xl p-4 mb-6">
+                <div class="text-xs text-slate-500">Your reference number</div>
+                <div class="font-mono text-2xl font-bold text-emerald-700" id="reference-id"></div>
+            </div>
+            
+            <button onclick="closeSuccessModal()" 
+                    class="w-full bg-emerald-600 text-white font-semibold py-3.5 rounded-2xl">
+                Done
+            </button>
+        </div>
+    </div>
+
+    <!-- Admin Complaint Modal -->
+    <div id="complaint-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[100]">
+        <div class="bg-white rounded-3xl max-w-2xl w-full mx-4 modal">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="font-bold text-xl">Complaint Details</h3>
+                <button onclick="closeComplaintModal()" class="text-2xl leading-none text-slate-400 hover:text-slate-600">&times;</button>
+            </div>
+            
+            <div class="p-6 space-y-5" id="modal-content">
+                <!-- Populated dynamically -->
+            </div>
+            
+            <div class="p-6 border-t flex gap-x-3">
+                <button onclick="closeComplaintModal()" 
+                        class="flex-1 py-3 border border-slate-300 rounded-2xl font-medium">Close</button>
+                <button onclick="updateComplaintFromModal()" 
+                        class="flex-1 py-3 bg-emerald-600 text-white rounded-2xl font-semibold">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONFIG & STATE ====================
+        let currentLang = 'en';
+        let complaints = [];
+        let selectedCategory = null;
+        let selectedUrgency = null;
+        let categoryChart = null;
+        let trendChart = null;
+        let currentEditingId = null;
+        let isRecording = false;
+        let recognition = null;
+
+        const categories = [
+            { id: 'waiting', en: 'Waiting Time', sw: 'Muda wa Kusubiri', icon: '⏳', desc_en: 'Long queues or delays', desc_sw: 'Foleni ndefu au kuchelewa' },
+            { id: 'staff', en: 'Staff Attitude', sw: 'Tabia ya Wafanyakazi', icon: '👥', desc_en: 'Rude or unhelpful staff', desc_sw: 'Wafanyakazi wasio na heshima' },
+            { id: 'medication', en: 'Medication Issues', sw: 'Masuala ya Dawa', icon: '💊', desc_en: 'Wrong or missing medicine', desc_sw: 'Dawa zisizofaa au hazipatikani' },
+            { id: 'cleanliness', en: 'Cleanliness', sw: 'Usafi', icon: '🧼', desc_en: 'Dirty wards or toilets', desc_sw: 'Wodi au vyoo visivyo safi' },
+            { id: 'billing', en: 'Billing / Overcharging', sw: 'Malipo / Malipo Zaidi', icon: '💵', desc_en: 'Unclear or high bills', desc_sw: 'Malipo yasiyo wazi au ya juu' },
+            { id: 'emergency', en: 'Emergency Delays', sw: 'Ucheleweshaji wa Dharura', icon: '🚨', desc_en: 'Slow response in emergency', desc_sw: 'Kuchelewa kujibu dharura' }
+        ];
+
+        // ==================== TRANSLATIONS ====================
+        const translations = {
+            en: {
+                patientTitle: "Your Voice Matters",
+                patientSubtitle: "Help us improve care at our hospital",
+                chooseCategory: "What would you like to tell us about?",
+                urgencyLabel: "How urgent is this?",
+                descriptionLabel: "Tell us more (optional)",
+                anonymousText: "Submit anonymously",
+                anonymousDesc: "Your identity will not be shared",
+                submitText: "Submit Feedback",
+                backText: "Back",
+                voiceBtn: "Record Voice",
+                voiceHint: "Tap the microphone to speak clearly",
+                successTitle: "Thank you!",
+                successMessage: "Your feedback has been received. We will use it to improve our services.",
+                tabPatient: "Patient",
+                tabAdmin: "Admin"
+            },
+            sw: {
+                patientTitle: "Sauti Yako Ni Muhimu",
+                patientSubtitle: "Tusaidie kuboresha huduma hospitalini",
+                chooseCategory: "Ungependa kutuambia nini?",
+                urgencyLabel: "Hii ni ya haraka kiasi gani?",
+                descriptionLabel: "Tuambie zaidi (hiari)",
+                anonymousText: "Tuma bila kujulikana",
+                anonymousDesc: "Utambulisho wako hautashirikiwa",
+                submitText: "Tuma Maoni",
+                backText: "Rudi Nyuma",
+                voiceBtn: "Rekodi Sauti",
+                voiceHint: "Bonyeza kipaza sauti na ongea wazi",
+                successTitle: "Asante!",
+                successMessage: "Maoni yako yamepokelewa. Tutayatumia kuboresha huduma zetu.",
+                tabPatient: "Mgonjwa",
+                tabAdmin: "Msimamizi"
+            }
+        };
+
+        function t(key) {
+            return translations[currentLang][key] || key;
+        }
+
+        function switchLanguage(lang) {
+            currentLang = lang;
+            
+            // Update active button
+            document.getElementById('lang-en').classList.toggle('bg-white', lang === 'en');
+            document.getElementById('lang-en').classList.toggle('shadow-sm', lang === 'en');
+            document.getElementById('lang-sw').classList.toggle('bg-white', lang === 'sw');
+            document.getElementById('lang-sw').classList.toggle('shadow-sm', lang === 'sw');
+            
+            renderAll();
+        }
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            // Load data from localStorage
+            const saved = localStorage.getItem('afya_complaints');
+            if (saved) {
+                complaints = JSON.parse(saved);
+            } else {
+                seedDummyData();
+            }
+
+            // Initialize category grid
+            renderCategoryGrid();
+            
+            // Set default language
+            document.getElementById('lang-en').classList.add('bg-white', 'shadow-sm');
+            
+            // Initialize voice recognition
+            initVoiceRecognition();
+            
+            // Show patient section by default
+            showPatientSection();
+            
+            // Initial render of admin if needed later
+            updateAdminStats();
+        }
+
+        function seedDummyData() {
+            const now = new Date();
+            complaints = [
+                {
+                    id: "FB-" + Date.now(),
+                    date: new Date(now - 1000 * 60 * 60 * 2).toISOString(),
+                    category: "waiting",
+                    description: "I waited for over 5 hours at the outpatient clinic. Many patients were complaining.",
+                    isAnonymous: true,
+                    language: "en",
+                    status: "Pending",
+                    priority: "Medium",
+                    adminNotes: ""
+                },
+                {
+                    id: "FB-" + (Date.now() - 86400000),
+                    date: new Date(now - 86400000 * 1).toISOString(),
+                    category: "staff",
+                    description: "The nurse at the maternity ward was very rude and dismissive.",
+                    isAnonymous: false,
+                    language: "en",
+                    status: "In Progress",
+                    priority: "High",
+                    adminNotes: "Called the ward in-charge. Investigation ongoing."
+                },
+                {
+                    id: "FB-" + (Date.now() - 86400000 * 3),
+                    date: new Date(now - 86400000 * 3).toISOString(),
+                    category: "emergency",
+                    description: "My relative was brought in emergency but it took 45 minutes to be attended to.",
+                    isAnonymous: true,
+                    language: "en",
+                    status: "Pending",
+                    priority: "High",
+                    adminNotes: ""
+                },
+                {
+                    id: "FB-" + (Date.now() - 86400000 * 5),
+                    date: new Date(now - 86400000 * 5).toISOString(),
+                    category: "cleanliness",
+                    description: "The toilets in the general ward are very dirty and smell bad.",
+                    isAnonymous: true,
+                    language: "en",
+                    status: "Resolved",
+                    priority: "Low",
+                    adminNotes: "Cleaning team deployed. Daily checks introduced."
+                },
+                {
+                    id: "FB-" + (Date.now() - 86400000 * 2),
+                    date: new Date(now - 86400000 * 2).toISOString(),
+                    category: "billing",
+                    description: "I was charged for medicines I never received.",
+                    isAnonymous: false,
+                    language: "en",
+                    status: "In Progress",
+                    priority: "Medium",
+                    adminNotes: ""
+                }
+            ];
+            saveComplaints();
+        }
+
+        function saveComplaints() {
+            localStorage.setItem('afya_complaints', JSON.stringify(complaints));
+        }
+
+        // ==================== PATIENT SIDE ====================
+        function renderCategoryGrid() {
+            const grid = document.getElementById('category-grid');
+            grid.innerHTML = '';
+            
+            categories.forEach(cat => {
+                const card = document.createElement('div');
+                card.className = `category-card border-2 border-slate-200 rounded-3xl p-5 cursor-pointer flex flex-col items-center text-center hover:border-emerald-300`;
+                card.innerHTML = `
+                    <div class="text-5xl mb-3">${cat.icon}</div>
+                    <div class="font-semibold text-lg">${currentLang === 'en' ? cat.en : cat.sw}</div>
+                    <div class="text-xs text-slate-500 mt-1">${currentLang === 'en' ? cat.desc_en : cat.desc_sw}</div>
+                `;
+                
+                card.onclick = () => selectCategory(cat.id, card);
+                grid.appendChild(card);
+            });
+        }
+
+        function selectCategory(catId, element) {
+            // Deselect all
+            document.querySelectorAll('#category-grid .category-card').forEach(el => {
+                el.classList.remove('selected', 'border-emerald-500');
+                el.classList.add('border-slate-200');
+            });
+            
+            element.classList.add('selected', 'border-emerald-500');
+            element.classList.remove('border-slate-200');
+            
+            selectedCategory = catId;
+            
+            // Move to step 2
+            document.getElementById('step-1').classList.add('hidden');
+            document.getElementById('step-2').classList.remove('hidden');
+            
+            // Show selected category info
+            const cat = categories.find(c => c.id === catId);
+            document.getElementById('selected-category-icon').innerHTML = cat.icon;
+            document.getElementById('selected-category-label').innerText = currentLang === 'en' ? cat.en : cat.sw;
+            document.getElementById('selected-category-desc').innerText = currentLang === 'en' ? cat.desc_en : cat.desc_sw;
+            
+            // Default urgency
+            if (!selectedUrgency) selectUrgency('Medium');
+        }
+
+        function selectUrgency(level) {
+            selectedUrgency = level;
+            
+            // Reset all buttons
+            ['low', 'medium', 'high'].forEach(lvl => {
+                const btn = document.getElementById(`urgency-${lvl}`);
+                btn.classList.remove('active', 'border-emerald-500', 'border-amber-500', 'border-red-500');
+                btn.classList.add('border-emerald-200', 'border-amber-200', 'border-red-200');
+            });
+            
+            const activeBtn = document.getElementById(`urgency-${level.toLowerCase()}`);
+            activeBtn.classList.add('active');
+            
+            if (level === 'Low') activeBtn.classList.add('border-emerald-500');
+            else if (level === 'Medium') activeBtn.classList.add('border-amber-500');
+            else activeBtn.classList.add('border-red-500');
+        }
+
+        function goBackToStep1() {
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-1').classList.remove('hidden');
+            selectedCategory = null;
+            selectedUrgency = null;
+            
+            // Clear selection visuals
+            document.querySelectorAll('#category-grid .category-card').forEach(el => {
+                el.classList.remove('selected', 'border-emerald-500');
+                el.classList.add('border-slate-200');
+            });
+        }
+
+        function initVoiceRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.log("Voice input not supported in this browser");
+                return;
+            }
+            
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const textarea = document.getElementById('description');
+                textarea.value = (textarea.value ? textarea.value + ' ' : '') + transcript;
+                
+                // Auto stop recording state
+                isRecording = false;
+                updateVoiceButton();
+            };
+            
+            recognition.onerror = (event) => {
+                console.error("Speech recognition error:", event);
+                alert("Voice recognition failed. Please try again or type your feedback.");
+                isRecording = false;
+                updateVoiceButton();
+            };
+            
+            recognition.onend = () => {
+                isRecording = false;
+                updateVoiceButton();
+            };
+        }
+
+        function updateVoiceButton() {
+            const btnText = document.getElementById('voice-btn-text');
+            if (isRecording) {
+                btnText.innerHTML = `<i class="fa-solid fa-stop mr-1"></i> Stop Recording`;
+            } else {
+                btnText.innerHTML = `<i class="fa-solid fa-microphone mr-1"></i> Record Voice`;
+            }
+        }
+
+        function startVoiceInput() {
+            if (!recognition) {
+                alert("Voice input is not supported in your browser. Please type your feedback.");
+                return;
+            }
+            
+            const textarea = document.getElementById('description');
+            
+            if (isRecording) {
+                recognition.stop();
+                isRecording = false;
+            } else {
+                try {
+                    recognition.lang = currentLang === 'en' ? 'en-US' : 'sw-KE';
+                    recognition.start();
+                    isRecording = true;
+                } catch (e) {
+                    alert("Could not start voice recording. Please check microphone permissions.");
+                }
+            }
+            updateVoiceButton();
+        }
+
+        function submitComplaint() {
+            if (!selectedCategory) {
+                alert("Please select a category first.");
+                return;
+            }
+            
+            const description = document.getElementById('description').value.trim();
+            const isAnonymous = document.getElementById('anonymous').checked;
+            
+            const newComplaint = {
+                id: "FB-" + Date.now(),
+                date: new Date().toISOString(),
+                category: selectedCategory,
+                description: description || "No additional details provided.",
+                isAnonymous: isAnonymous,
+                language: currentLang,
+                status: "Pending",
+                priority: selectedUrgency || "Medium",
+                adminNotes: ""
+            };
+            
+            complaints.unshift(newComplaint);
+            saveComplaints();
+            
+            // Show success
+            showSuccessModal(newComplaint.id);
+            
+            // Reset form
+            resetPatientForm();
+            
+            // Simulate notification for high priority
+            if (newComplaint.priority === "High" || newComplaint.category === "emergency") {
+                setTimeout(() => {
+                    alert("🚨 Critical complaint flagged!\n\nAdmin has been notified via SMS (simulated).");
+                }, 800);
+            }
+        }
+
+        function showSuccessModal(refId) {
+            document.getElementById('reference-id').innerText = refId;
+            document.getElementById('success-title').innerText = t('successTitle');
+            document.getElementById('success-message').innerText = t('successMessage');
+            document.getElementById('success-modal').classList.remove('hidden');
+            document.getElementById('success-modal').classList.add('flex');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.remove('flex');
+            document.getElementById('success-modal').classList.add('hidden');
+            
+            // Go back to patient home
+            showPatientSection();
+        }
+
+        function resetPatientForm() {
+            document.getElementById('description').value = '';
+            document.getElementById('anonymous').checked = true;
+            selectedCategory = null;
+            selectedUrgency = null;
+            
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-1').classList.remove('hidden');
+            
+            // Clear category selection
+            document.querySelectorAll('#category-grid .category-card').forEach(el => {
+                el.classList.remove('selected', 'border-emerald-500');
+                el.classList.add('border-slate-200');
+            });
+            
+            // Reset urgency buttons
+            ['low', 'medium', 'high'].forEach(lvl => {
+                const btn = document.getElementById(`urgency-${lvl}`);
+                if (btn) btn.classList.remove('active', 'border-emerald-500', 'border-amber-500', 'border-red-500');
+            });
+        }
+
+        // ==================== ADMIN SIDE ====================
+        function showAdminLogin() {
+            document.getElementById('patient-section').classList.remove('active');
+            document.getElementById('admin-section').classList.add('active');
+            
+            // Show login by default
+            document.getElementById('admin-login').classList.remove('hidden');
+            document.getElementById('admin-dashboard').classList.add('hidden');
+        }
+
+        function loginAdmin() {
+            const pin = document.getElementById('admin-pin').value;
+            if (pin === '1234') {
+                document.getElementById('admin-login').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                renderAdminDashboard();
+            } else {
+                alert("Incorrect PIN. Demo PIN is 1234");
+            }
+        }
+
+        function logoutAdmin() {
+            document.getElementById('admin-dashboard').classList.add('hidden');
+            document.getElementById('admin-login').classList.remove('hidden');
+            document.getElementById('admin-pin').value = '1234';
+        }
+
+        function renderAdminDashboard() {
+            updateAdminStats();
+            renderCategoryFilter();
+            filterTable(); // Also renders the table
+            renderCharts();
+        }
+
+        function updateAdminStats() {
+            const total = complaints.length;
+            const pending = complaints.filter(c => c.status === "Pending").length;
+            const progress = complaints.filter(c => c.status === "In Progress").length;
+            const resolved = complaints.filter(c => c.status === "Resolved").length;
+            
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-pending').innerText = pending;
+            document.getElementById('stat-progress').innerText = progress;
+            document.getElementById('stat-resolved').innerText = resolved;
+            document.getElementById('total-complaints').innerText = total;
+        }
+
+        function renderCategoryFilter() {
+            const select = document.getElementById('filter-category');
+            select.innerHTML = `<option value="">All Categories</option>`;
+            
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat.id;
+                option.textContent = currentLang === 'en' ? cat.en : cat.sw;
+                select.appendChild(option);
+            });
+        }
+
+        function filterTable() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const categoryFilter = document.getElementById('filter-category').value;
+            const statusFilter = document.getElementById('filter-status').value;
+            
+            const tbody = document.getElementById('complaints-tbody');
+            tbody.innerHTML = '';
+            
+            let filtered = complaints;
+            
+            if (searchTerm) {
+                filtered = filtered.filter(c => 
+                    c.description.toLowerCase().includes(searchTerm) || 
+                    c.id.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (categoryFilter) {
+                filtered = filtered.filter(c => c.category === categoryFilter);
+            }
+            
+            if (statusFilter) {
+                filtered = filtered.filter(c => c.status === statusFilter);
+            }
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500">No complaints found</td></tr>`;
+                return;
+            }
+            
+            filtered.forEach(complaint => {
+                const cat = categories.find(c => c.id === complaint.category);
+                const date = new Date(complaint.date);
+                const dateStr = date.toLocaleDateString('en-KE', { 
+                    month: 'short', day: 'numeric' 
+                }) + ' ' + date.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+                
+                const row = document.createElement('tr');
+                row.className = 'complaint-table';
+                
+                const priorityColor = complaint.priority === 'High' ? 'bg-red-100 text-red-700' : 
+                                     complaint.priority === 'Medium' ? 'bg-amber-100 text-amber-700' : 
+                                     'bg-emerald-100 text-emerald-700';
+                
+                const statusColor = complaint.status === 'Pending' ? 'bg-amber-100 text-amber-700' : 
+                                   complaint.status === 'In Progress' ? 'bg-blue-100 text-blue-700' : 
+                                   'bg-emerald-100 text-emerald-700';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-mono text-xs text-slate-500">${complaint.id}</td>
+                    <td class="px-6 py-4 text-xs text-slate-600">${dateStr}</td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-x-2">
+                            <span class="text-xl">${cat.icon}</span>
+                            <span class="font-medium">${currentLang === 'en' ? cat.en : cat.sw}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 max-w-[280px]">
+                        <div class="line-clamp-2 text-sm text-slate-600">${complaint.description}</div>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="status-badge ${priorityColor}">${complaint.priority}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="status-badge ${statusColor}">${complaint.status}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <button onclick="viewComplaint('${complaint.id}')" 
+                                class="px-4 py-1.5 text-xs bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-medium">
+                            Manage
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-category').value = '';
+            document.getElementById('filter-status').value = '';
+            filterTable();
+        }
+
+        function viewComplaint(id) {
+            currentEditingId = id;
+            const complaint = complaints.find(c => c.id === id);
+            if (!complaint) return;
+            
+            const cat = categories.find(c => c.id === complaint.category);
+            const modalContent = document.getElementById('modal-content');
+            
+            const date = new Date(complaint.date).toLocaleString('en-KE');
+            
+            modalContent.innerHTML = `
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-500">Reference</div>
+                        <div class="font-mono font-bold">${complaint.id}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">Submitted</div>
+                        <div>${date}</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="text-xs text-slate-500 mb-1">Category</div>
+                    <div class="flex items-center gap-x-2 text-lg">
+                        <span class="text-2xl">${cat.icon}</span>
+                        <span class="font-semibold">${currentLang === 'en' ? cat.en : cat.sw}</span>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="text-xs text-slate-500 mb-1">Description</div>
+                    <div class="bg-slate-50 p-4 rounded-2xl text-sm">${complaint.description}</div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-xs text-slate-500 mb-1">Priority</div>
+                        <select id="modal-priority" class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                            <option value="Low" ${complaint.priority === 'Low' ? 'selected' : ''}>Low</option>
+                            <option value="Medium" ${complaint.priority === 'Medium' ? 'selected' : ''}>Medium</option>
+                            <option value="High" ${complaint.priority === 'High' ? 'selected' : ''}>High</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 mb-1">Status</div>
+                        <select id="modal-status" class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm">
+                            <option value="Pending" ${complaint.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="In Progress" ${complaint.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="Resolved" ${complaint.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="text-xs text-slate-500 mb-1">Admin Notes</div>
+                    <textarea id="modal-notes" rows="3" class="w-full border border-slate-300 rounded-2xl p-4 text-sm" 
+                              placeholder="Add internal notes here...">${complaint.adminNotes || ''}</textarea>
+                </div>
+                
+                <div class="flex items-center gap-x-2 text-xs">
+                    <span class="px-3 py-1 bg-slate-100 rounded-full">${complaint.isAnonymous ? 'Anonymous' : 'Identifiable'}</span>
+                    <span class="px-3 py-1 bg-slate-100 rounded-full">${complaint.language.toUpperCase()}</span>
+                </div>
+            `;
+            
+            document.getElementById('complaint-modal').classList.remove('hidden');
+            document.getElementById('complaint-modal').classList.add('flex');
+        }
+
+        function updateComplaintFromModal() {
+            const complaint = complaints.find(c => c.id === currentEditingId);
+            if (!complaint) return;
+            
+            complaint.status = document.getElementById('modal-status').value;
+            complaint.priority = document.getElementById('modal-priority').value;
+            complaint.adminNotes = document.getElementById('modal-notes').value;
+            
+            saveComplaints();
+            closeComplaintModal();
+            
+            // Refresh everything
+            renderAdminDashboard();
+        }
+
+        function closeComplaintModal() {
+            document.getElementById('complaint-modal').classList.remove('flex');
+            document.getElementById('complaint-modal').classList.add('hidden');
+        }
+
+        function renderCharts() {
+            // Destroy old charts
+            if (categoryChart) categoryChart.destroy();
+            if (trendChart) trendChart.destroy();
+            
+            // Category Distribution (Pie)
+            const categoryCounts = {};
+            categories.forEach(cat => categoryCounts[cat.id] = 0);
+            complaints.forEach(c => {
+                if (categoryCounts[c.category] !== undefined) categoryCounts[c.category]++;
+            });
+            
+            const catLabels = categories.map(c => currentLang === 'en' ? c.en : c.sw);
+            const catData = categories.map(c => categoryCounts[c.id]);
+            const catColors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+            
+            categoryChart = new Chart(document.getElementById('categoryChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels,
+                    datasets: [{
+                        data: catData,
+                        backgroundColor: catColors,
+                        borderWidth: 3,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } }
+                    }
+                }
+            });
+            
+            // Trend Chart (Last 7 days)
+            const last7Days = [];
+            const counts = [];
+            const today = new Date();
+            
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(today);
+                d.setDate(d.getDate() - i);
+                const dayStr = d.toLocaleDateString('en-KE', { month: 'short', day: 'numeric' });
+                last7Days.push(dayStr);
+                
+                const dayStart = new Date(d.setHours(0,0,0,0));
+                const dayEnd = new Date(d.setHours(23,59,59,999));
+                
+                const count = complaints.filter(c => {
+                    const compDate = new Date(c.date);
+                    return compDate >= dayStart && compDate <= dayEnd;
+                }).length;
+                counts.push(count);
+            }
+            
+            trendChart = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: last7Days,
+                    datasets: [{
+                        label: 'Complaints',
+                        data: counts,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#10b981',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // ==================== NAVIGATION ====================
+        function showPatientSection() {
+            document.getElementById('admin-section').classList.remove('active');
+            document.getElementById('patient-section').classList.add('active');
+            
+            // Update tab styles
+            document.getElementById('tab-patient').classList.add('active', 'bg-emerald-50', 'text-emerald-700');
+            document.getElementById('tab-admin').classList.remove('active', 'bg-emerald-50', 'text-emerald-700');
+        }
+
+        function renderAll() {
+            // Re-render dynamic content when language changes
+            renderCategoryGrid();
+            
+            // Update all translatable texts
+            const elements = {
+                'patient-title': t('patientTitle'),
+                'patient-subtitle': t('patientSubtitle'),
+                'choose-category-text': t('chooseCategory'),
+                'urgency-label': t('urgencyLabel'),
+                'description-label': t('descriptionLabel'),
+                'anonymous-text': t('anonymousText'),
+                'anonymous-desc': t('anonymousDesc'),
+                'submit-text': t('submitText'),
+                'back-text': t('backText'),
+                'voice-btn-text': t('voiceBtn'),
+                'voice-hint': t('voiceHint'),
+                'tab-patient-text': t('tabPatient'),
+                'tab-admin-text': t('tabAdmin')
+            };
+            
+            for (const [id, text] of Object.entries(elements)) {
+                const el = document.getElementById(id);
+                if (el) el.innerText = text;
+            }
+            
+            // Re-render admin if visible
+            if (!document.getElementById('admin-dashboard').classList.contains('hidden')) {
+                renderAdminDashboard();
+            }
+        }
+
+        // ==================== START APP ====================
+        window.onload = function() {
+            init();
+            
+            // Bonus: Keyboard shortcut for admin (press 'a' + 'd')
+            document.addEventListener('keydown', function(e) {
+                if (e.key.toLowerCase() === '?' && document.getElementById('patient-section').classList.contains('active')) {
+                    showAdminLogin();
+                }
+            });
+            
+            // Make it feel more native
+            console.log('%c[AfyaFeedback] MVP ready. Press "?" on patient screen to jump to admin.', 'color:#64748b');
+        };
+    </script>
+</body>
+</html>
